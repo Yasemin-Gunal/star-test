@@ -27,6 +27,8 @@ const ctx = canvas.getContext("2d");
 
 let stars = [];
 const STAR_COUNT = 180;
+const INFLUENCE_RADIUS = 120; // how close mouse must be
+const PULL_STRENGTH = 0.08;   // how much stars move toward mouse
 
 // resize canvas
 function resize() {
@@ -46,44 +48,51 @@ document.addEventListener("mousemove", (e) => {
 
 // create stars
 for (let i = 0; i < STAR_COUNT; i++) {
+  let x = Math.random() * canvas.width;
+  let y = Math.random() * canvas.height;
+
   stars.push({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    baseX: 0,
-    baseY: 0,
+    x: x,
+    y: y,
+    baseX: x,
+    baseY: y,
     size: Math.random() * 2 + 0.5,
-    depth: Math.random() * 2,
     twinkleOffset: Math.random() * 1000
   });
 }
-
-// store original positions
-stars.forEach(star => {
-  star.baseX = star.x;
-  star.baseY = star.y;
-});
 
 // animation
 function animate() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   stars.forEach(star => {
-    // parallax movement
-    let dx = (mouse.x - canvas.width / 2) * 0.02 * star.depth;
-    let dy = (mouse.y - canvas.height / 2) * 0.02 * star.depth;
 
-    // smooth easing
-    star.x += (star.baseX + dx - star.x) * 0.05;
-    star.y += (star.baseY + dy - star.y) * 0.05;
+    // distance from mouse
+    let dx = mouse.x - star.x;
+    let dy = mouse.y - star.y;
+    let distance = Math.sqrt(dx * dx + dy * dy);
 
-    // twinkle effect
+    let targetX = star.baseX;
+    let targetY = star.baseY;
+
+    // ONLY affect nearby stars
+    if (distance < INFLUENCE_RADIUS) {
+      let force = (INFLUENCE_RADIUS - distance) / INFLUENCE_RADIUS;
+
+      targetX += dx * force * PULL_STRENGTH;
+      targetY += dy * force * PULL_STRENGTH;
+    }
+
+    // smooth movement (spring back effect)
+    star.x += (targetX - star.x) * 0.08;
+    star.y += (targetY - star.y) * 0.08;
+
+    // twinkle
     let twinkle = Math.sin(Date.now() * 0.002 + star.twinkleOffset) * 0.5 + 1;
-    let size = star.size * twinkle;
 
-    // draw star
     ctx.beginPath();
-    ctx.arc(star.x, star.y, size, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.arc(star.x, star.y, star.size * twinkle, 0, Math.PI * 2);
+    ctx.fillStyle = "white";
     ctx.fill();
   });
 
